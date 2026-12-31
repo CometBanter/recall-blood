@@ -41,14 +41,16 @@ jobs:
           export PATH="$HOME/.blood/bin:$PATH"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           cd bloodcore
-          blood build --target android-arm64 --emit staticlib --emit-header recall_core.h -o librecall_core.a
+          blood build --target android-arm64 --emit cdylib --emit-header recall_core.h -o librecall_core.so
           CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
           SYS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           "$CC" --target=aarch64-linux-android28 --sysroot="$SYS" -O2 -fPIC -shared -I. \
-            -o librecallcore.so jni_bridge.c librecall_core.a -lm -ldl -llog
+            -o librecallcore.so jni_bridge.c -L. -lrecall_core
           mkdir -p ../android/app/src/main/jniLibs/arm64-v8a
-          cp librecallcore.so ../android/app/src/main/jniLibs/arm64-v8a/
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h librecallcore.so | head -20
+          cp librecallcore.so librecall_core.so ../android/app/src/main/jniLibs/arm64-v8a/
+          RE="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$RE" -h librecallcore.so | head -12
+          "$RE" -d librecallcore.so | grep -E "NEEDED|SONAME" || true
 
       - name: Debug keystore
         run: |
