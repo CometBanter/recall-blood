@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Recall</string>
+    <string name="app_subtitle">مدرّب امتحانات بلا إنترنت</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_import">استيراد</string>
+    <string name="nav_progress">التقدّم</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="url_label">رابط Google Form</string>
+    <string name="url_placeholder">docs.google.com/forms/d/e/...</string>
+</resources>
