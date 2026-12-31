@@ -202,6 +202,15 @@ private fun RecallRoot(
             }
         }
 
+        LaunchedEffect(Unit) {
+            if (BuildConfig.DEBUG) {
+                ScreenshotDemo.apply(
+                    viewModel = viewModel,
+                    shot = (context as? android.app.Activity)?.intent?.getStringExtra("recallShot"),
+                )
+            }
+        }
+
         LaunchedEffect(uiState.snackbarMessage) {
             val msg = uiState.snackbarMessage ?: return@LaunchedEffect
             snackbarHostState.showSnackbar(msg)
