@@ -1,0 +1,73 @@
+name: build-apk
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install clang and lld for Blood
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+
+      - name: Install Blood
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o /tmp/install.sh
+          sh /tmp/install.sh --version 0.0.28
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Blood core tests
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          cd bloodcore
+          blood test --engine vm
+
+      - name: Android SDK packages
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Build Blood core for arm64
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          cd bloodcore
+          blood build --target android-arm64 --emit staticlib --emit-header recall_core.h -o librecall_core.a
+          CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          SYS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+          "$CC" --target=aarch64-linux-android28 --sysroot="$SYS" -O2 -fPIC -shared -I. \
+            -o librecallcore.so jni_bridge.c librecall_core.a -lm -ldl -llog
+          mkdir -p ../android/app/src/main/jniLibs/arm64-v8a
+          cp librecallcore.so ../android/app/src/main/jniLibs/arm64-v8a/
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h librecallcore.so | head -20
+
+      - name: Debug keystore
+        run: |
+          keytool -genkeypair -keystore android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --console=plain
+
+      - name: Show APK contents
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          unzip -l "$APK" | grep -E "lib/arm64-v8a|classes.dex" | head -10
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-blood-apk
+          path: android/app/build/outputs/apk/debug/*.apk
