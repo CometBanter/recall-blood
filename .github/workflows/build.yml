@@ -3,6 +3,14 @@ name: build-apk
 on:
   push:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish this APK to a release tag (for example v2.1-blood). Leave empty to only upload an artifact."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -52,24 +60,52 @@ jobs:
           "$RE" -h librecallcore.so | head -12
           "$RE" -d librecallcore.so | grep -E "NEEDED|SONAME" || true
 
-      - name: Debug keystore
+      # The keystore is a repository secret, never a file in the repo. Using the same key on
+      # every run is what lets an installed copy update in place instead of failing on a
+      # signature mismatch, so the build stops rather than fall back to a throwaway key.
+      - name: Restore the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -keystore android/debug.keystore -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_B64 is missing; refusing to sign a release with a throwaway key."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/my-upload-key.jks
+          ls -l android/my-upload-key.jks
 
       - name: Build APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --console=plain
+          ./gradlew assembleRelease --no-daemon --console=plain
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" ../Recall-Blood.apk
 
       - name: Show APK contents
         run: |
-          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
-          unzip -l "$APK" | grep -E "lib/arm64-v8a|classes.dex" | head -10
+          unzip -l Recall-Blood.apk | grep -E "lib/arm64-v8a|classes.dex" | head -10
+          ls -l Recall-Blood.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: recall-blood-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: Recall-Blood.apk
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" Recall-Blood.apk --clobber
+          else
+            gh release create "$TAG" Recall-Blood.apk \
+              --title "Recall Android $TAG" \
+              --notes "Release build, signed with the CometBanter release key."
+          fi
