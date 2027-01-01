@@ -18,7 +18,13 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     ndk {
-      abiFilters += listOf("arm64-v8a", "x86_64")
+      // `-PrecallAbi=x86_64` builds a phone-free APK for the emulator used by
+      // the screenshots job; normal builds keep both ABIs.
+      val override = (project.findProperty("recallAbi") as String?)
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+      abiFilters += override ?: listOf("arm64-v8a", "x86_64")
     }
   }
 
