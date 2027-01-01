@@ -268,10 +268,15 @@ object GoogleFormsHtmlParser {
         )
     }
 
+    /**
+     * Only trusts real evidence of email collection: the hidden `emailAddress`
+     * input Google renders when a form collects emails. The settings array's
+     * slot 6 is set on forms that collect nothing, which used to stop imports
+     * at the safety screen for no reason.
+     */
     private fun detectEmailCollection(settings: List<*>?, html: String): Boolean {
-        val emailMode = (settings?.getOrNull(6) as? Number)?.toInt()
-        if (emailMode != null && emailMode > 0) return true
-        return html.contains("name=\"emailAddress\"", ignoreCase = true)
+        return html.contains("name=\"emailAddress\"", ignoreCase = true) ||
+            html.contains("name='emailAddress'", ignoreCase = true)
     }
 
     fun extractHiddenMetadata(html: String): HiddenFormMetadata {
