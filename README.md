@@ -1,5 +1,7 @@
 # Recall for Android
 
+[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/app/?id=recall-blood)
+
 Offline exam trainer. Paste a public Google Form link, tap once, and the app
 submits a single junk attempt, reads every answer the form releases and keeps
 them saved on the phone. Quiz offline, review misses, retry what you got wrong.
