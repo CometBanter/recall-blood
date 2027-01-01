@@ -10,7 +10,7 @@ same Blood core, same behaviour.
 
 ## Download
 
-Latest APK: [Recall-Blood-2.0-debug.apk](https://github.com/CometBanter/recall-blood/releases/latest/download/Recall-Blood-2.0-debug.apk)
+Latest APK: [Recall-Blood.apk](https://github.com/CometBanter/recall-blood/releases/latest/download/Recall-Blood.apk)
 
 Sideload it on the phone (allow install from unknown sources). Every build comes
 from the `build-apk` workflow, so the run that made this APK is in
