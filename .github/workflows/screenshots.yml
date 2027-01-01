@@ -2,6 +2,11 @@ name: screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      form_url:
+        description: "Public Google Form URL used for the learn + persist test"
+        required: false
+        default: ""
 
 jobs:
   shots:
@@ -48,6 +53,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Capture emulator screens
+        env:
+          FORM_URL: ${{ inputs.form_url }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -57,9 +64,14 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/capture-android-shots.sh
+          script: |
+            bash scripts/capture-android-shots.sh
+            if [ -n "${FORM_URL:-}" ]; then bash scripts/flow-test-android.sh; fi
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: android-screenshots
-          path: shots/*.png
+          path: |
+            shots/*.png
+            flow-results/*.json

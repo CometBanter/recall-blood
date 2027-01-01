@@ -204,6 +204,17 @@ private fun RecallRoot(
 
         LaunchedEffect(Unit) {
             if (BuildConfig.DEBUG) {
+                val activity = context as? android.app.Activity
+                val flowUrl = activity?.intent?.getStringExtra("recallFlowTest")
+                val flowCheck = activity?.intent?.getStringExtra("recallFlowCheck")
+                if (!flowUrl.isNullOrBlank()) {
+                    FlowProbe.runImport(viewModel, context.applicationContext, flowUrl)
+                    return@LaunchedEffect
+                }
+                if (!flowCheck.isNullOrBlank()) {
+                    FlowProbe.runCheck(viewModel, context.applicationContext)
+                    return@LaunchedEffect
+                }
                 ScreenshotDemo.apply(
                     viewModel = viewModel,
                     shot = (context as? android.app.Activity)?.intent?.getStringExtra("recallShot"),
