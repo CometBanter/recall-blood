@@ -14,6 +14,14 @@ Sideload it on the phone (allow install from unknown sources). Every build comes
 from the `build-apk` workflow, so the run that made this APK is in
 [Actions](https://github.com/CometBanter/recall-blood/actions).
 
+## Screenshots
+
+| | | |
+|---|---|---|
+| ![Your exams](docs/screenshots/library.png) | ![Import](docs/screenshots/import.png) | ![Exam detail](docs/screenshots/examDetail.png) |
+| ![Quiz](docs/screenshots/quizRunner.png) | ![Results](docs/screenshots/quizResults.png) | ![Progress](docs/screenshots/progress.png) |
+| ![Settings](docs/screenshots/settings.png) | ![Language](docs/screenshots/languagePicker.png) | ![Onboarding](docs/screenshots/onboarding.png) |
+
 ## What it does
 
 - Import a Google Form link: fetch the questions, submit one junk attempt, read
