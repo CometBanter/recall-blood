@@ -433,12 +433,16 @@ class RecallViewModel(application: Application) : AndroidViewModel(application) 
                     val scoreCtx = _uiState.value.wizard.scorePageContext
                     val shouldOpenScoreBrowser = result.payload.answersFound == 0 &&
                         (scoreCtx?.viewScoreUrl != null || scoreCtx?.confirmationHtml != null)
+                    // Persist as soon as the answers are learned, so closing the app
+                    // before tapping Save can never lose them.
+                    val learnedExamId = repository.saveResult(result)
+                    val learnedExamEntity = repository.getById(learnedExamId)
                     _uiState.update {
                         val userInBrowser = it.screen == AppScreen.ScoreBrowser
                         it.copy(
                             wizard = it.wizard.copy(isLoading = false),
-                            activeExamId = null,
-                            activeExamEntity = null,
+                            activeExamId = learnedExamId,
+                            activeExamEntity = learnedExamEntity,
                             activeResult = if (userInBrowser && (it.activeResult?.payload?.answersFound ?: 0) >= result.payload.answersFound) {
                                 it.activeResult
                             } else {
